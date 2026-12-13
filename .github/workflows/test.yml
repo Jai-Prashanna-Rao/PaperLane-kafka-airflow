@@ -1,0 +1,28 @@
+name: Pipeline tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Start Kafka and build the Airflow image
+        run: |
+          docker compose up -d --wait kafka
+          docker compose build job
+      - name: Check initial batch and replay
+        run: |
+          for n in 1 2; do
+            docker compose run --rm job seed
+            docker compose run --rm job run
+            docker compose run --rm --entrypoint python job scripts/verify_demo.py "$n"
+          done
+      - name: Stop lab
+        if: always()
+        run: docker compose down
