@@ -53,10 +53,10 @@ docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 Expect six acknowledgements, each with a partition and offset. To inspect the messages in a seeded topic, use a separate console reader.
 
 ```powershell
-docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic orders.v1 --from-beginning --max-messages 6 --property print.key=true --property print.partition=true --property print.offset=true
+docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic orders.v1 --from-beginning --max-messages 6 --timeout-ms 15000 --formatter-property print.key=true --formatter-property print.partition=true --formatter-property print.offset=true
 ```
 
-The broken JSON is intentional. Reading it here does not change the warehouse checkpoints.
+The broken JSON is intentional. Reading it here does not change the warehouse checkpoints. Find both rows with key `demo-1`. In the fresh lab they share partition 1 and have offsets 0 and 1. They represent two Kafka records but only one paid order. The order in which the console prints different partitions may vary.
 
 ## 4. Build the consumer and storage layers
 
