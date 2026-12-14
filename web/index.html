@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#204839" />
+    <title>Paperlane Stationery · Order desk</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a href="/" class="brand"
+          ><i aria-hidden="true">P</i>Paperlane<span>Stationery</span></a
+        >
+        <nav>
+          <a href="#collection">Collection</a
+          ><a href="#register">Order register</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <p class="eyebrow">Stationery collection</p>
+        <h1>The paper shop.</h1>
+      </div>
+      <form id="checkout">
+        <fieldset id="collection">
+          <legend class="sr">Choose a notebook</legend>
+          <div id="products"></div>
+        </fieldset>
+        <section class="checkout">
+          <p class="eyebrow">Order desk</p>
+          <h2>Your order</h2>
+          <label for="customer">Customer alias</label
+          ><input
+            id="customer"
+            autocomplete="off"
+            placeholder="e.g. Asha"
+            maxlength="50"
+            pattern="[A-Za-z][A-Za-z .'\-]*"
+            required
+          />
+          <div class="pair">
+            <div>
+              <label for="city">City</label
+              ><select id="city" required></select>
+            </div>
+            <div>
+              <label for="quantity">Quantity</label
+              ><input
+                id="quantity"
+                type="number"
+                min="1"
+                max="10"
+                value="1"
+                required
+              />
+            </div>
+          </div>
+          <div class="total">
+            <span>Order total</span><strong id="total">—</strong>
+          </div>
+          <button id="submit" type="submit" disabled>
+            Place demo order <span>↗</span>
+          </button>
+          <p class="note">Training checkout · No payment required</p>
+          <output id="receipt" aria-live="polite"></output>
+        </section>
+      </form>
+      <section id="register">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Kafka consumer</p>
+            <h2>Live order register</h2>
+          </div>
+          <span id="status" role="status">Connecting…</span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Order / UTC time</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>City</th>
+                <th>Amount</th>
+                <th>Partition / Offset</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty">Waiting for the first stationery order.</p>
+      </section>
+    </main>
+    <footer>
+      <span>Paperlane Stationery</span><span>Order processing lab</span>
+    </footer>
+  </body>
+</html>

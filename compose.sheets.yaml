@@ -1,0 +1,10 @@
+services:
+  register:
+    environment:
+      PAPERLANE_SHEET_ID: ${PAPERLANE_SHEET_ID:?Set the destination spreadsheet ID}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google_service_account
+    secrets:
+      - google_service_account
+secrets:
+  google_service_account:
+    file: ${PAPERLANE_GOOGLE_KEY:-./secrets/service-account.json}

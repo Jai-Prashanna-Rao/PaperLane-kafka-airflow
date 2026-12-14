@@ -1,5 +1,7 @@
 # Build and explain the pipeline
 
+For the Paperlane checkout, continuous consumer and spreadsheet demo, start with [the storefront walkthrough](PAPERLANE.md). The exercises below use the synthetic producer to study the Airflow analytics path independently.
+
 Use this as a practical course. The finished code is in the repo. Work through one stage at a time and predict the result before you run each command. All commands work in PowerShell from the repository root.
 
 ## 1. Define the business question

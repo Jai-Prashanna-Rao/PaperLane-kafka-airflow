@@ -13,3 +13,6 @@ logs/
 .vscode/
 .idea/
 .DS_Store
+secrets/
+credentials*.json
+service-account*.json

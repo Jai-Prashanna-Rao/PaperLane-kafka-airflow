@@ -51,6 +51,20 @@ def land(records):
         return db.total_changes
 
 
+def checkout_fields(event):
+    if event.get("source") != "paperlane":
+        return None
+    customer, sku, product = (event.get(k) for k in ("customer", "sku", "product"))
+    quantity, unit = event.get("quantity"), event.get("unit_paise")
+    if (not isinstance(customer, str) or not re.fullmatch(r"[A-Za-z][A-Za-z .'-]{0,49}", customer)
+            or not isinstance(product, str) or not 1 <= len(product.strip()) <= 80
+            or not isinstance(sku, str) or not re.fullmatch(r"[a-z0-9-]{1,40}", sku)
+            or type(quantity) is not int or not 1 <= quantity <= 10
+            or type(unit) is not int or unit < 1 or quantity * unit != event.get("amount_paise")):
+        raise ValueError("invalid stationery order details")
+    return customer, sku, product, quantity, unit
+
+
 def decode(payload):
     if payload is None:
         raise ValueError("empty payload")
@@ -69,6 +83,7 @@ def decode(payload):
     amount = event.get("amount_paise")
     if type(amount) is not int or not 0 < amount <= 100_000_000:
         raise ValueError("invalid amount_paise")
+    checkout_fields(event)
     try:
         stamp = datetime.fromisoformat(event["ordered_at"])
         if stamp.tzinfo is None:
@@ -99,6 +114,12 @@ def transform():
                     db.execute("INSERT INTO silver VALUES (?,?,?,?,?,?)", (*row, part, offset))
                     status = "accepted"
                 elif existing == row:
+                    original = db.execute(
+                        """SELECT b.payload FROM silver s JOIN bronze b USING(partition_id,kafka_offset)
+                           WHERE s.order_id=?""", (row[0],)
+                    ).fetchone()[0]
+                    if checkout_fields(json.loads(original)) != checkout_fields(json.loads(payload)):
+                        raise ValueError("conflicting order_id")
                     status = "duplicate"
                 else:
                     raise ValueError("conflicting order_id")

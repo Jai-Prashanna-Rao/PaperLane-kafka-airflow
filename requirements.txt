@@ -1,2 +1,5 @@
 kafka-python==2.2.15
 boto3==1.40.60
+fastapi==0.136.1
+uvicorn==0.47.0
+google-auth[requests]==2.48.0

@@ -23,6 +23,12 @@ jobs:
             docker compose run --rm job run
             docker compose run --rm --entrypoint python job scripts/verify_demo.py "$n"
           done
+      - name: Verify checkout through Kafka, the register and Airflow
+        run: |
+          docker compose --profile shop up -d storefront register
+          docker compose run --rm --entrypoint python job scripts/verify_checkout.py
+          docker compose run --rm job run
+          docker compose run --rm --entrypoint python job scripts/verify_checkout.py --warehouse
       - name: Stop lab
         if: always()
-        run: docker compose down
+        run: docker compose --profile shop down

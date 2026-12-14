@@ -4,3 +4,5 @@
 !dags/
 !tests/
 !scripts/
+!web/
+**/__pycache__/

@@ -48,6 +48,20 @@ services:
     entrypoint: ["python", "-m", "retail"]
     command: ["report"]
 
+  storefront:
+    <<: *lab
+    profiles: [shop]
+    restart: on-failure
+    entrypoint: ["python", "-m", "uvicorn", "retail.storefront:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8090:8000"
+
+  register:
+    <<: *lab
+    profiles: [shop]
+    entrypoint: ["python", "-u", "-m", "retail.register"]
+    restart: on-failure
+
   airflow:
     <<: *lab
     profiles: [ui]
