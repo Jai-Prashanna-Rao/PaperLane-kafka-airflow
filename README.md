@@ -2,6 +2,8 @@
 
 [Place a guest order on Firebase](https://paperlane-orders-jpr.web.app/) · [Connect Firestore to Kafka](docs/HOSTING.md)
 
+For an independent cloud copy of Kafka and Airflow, see the [single-server setup](docs/ALWAYS-ON.md). The public checkout works independently of either analytics service.
+
 The hosted shop saves fictional orders in Firestore and shows the 25 most recent purchases, even when the presenter’s laptop is off. Start **Start-Analytics.cmd** on the configured Windows machine to forward saved orders to Kafka and run Airflow locally. The public shop needs no trainer link.
 
 [![Pipeline tests](https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow/actions/workflows/test.yml/badge.svg)](https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow/actions/workflows/test.yml)
