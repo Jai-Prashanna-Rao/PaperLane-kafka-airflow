@@ -1,6 +1,10 @@
 # Paperlane Stationery — Live Order Processing with Kafka and Airflow
 
-[![Pipeline tests](https://github.com/Jai-Prashanna-Rao/retail-orders-kafka-airflow/actions/workflows/test.yml/badge.svg)](https://github.com/Jai-Prashanna-Rao/retail-orders-kafka-airflow/actions/workflows/test.yml)
+[Browse the catalogue on Firebase](https://paperlane-orders-jpr.web.app/) · [Host a live demo](docs/HOSTING.md)
+
+The public preview shows products and prices. A private session invitation enables checkout and the live register while the presenter runs Docker and Cloudflare Tunnel.
+
+[![Pipeline tests](https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow/actions/workflows/test.yml/badge.svg)](https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow/actions/workflows/test.yml)
 
 Place a notebook order in a browser, watch it arrive in the live order register, then trace the same sale into Airflow's daily revenue report. Paperlane is a local training store with a three-product catalogue and prices in Indian rupees. Checkout uses a fictional alias and collects no payment.
 
@@ -34,8 +38,8 @@ Kafka receives individual events continuously while the producer runs. Airflow p
 Start Docker Desktop in Linux container mode. If you have already opened the project folder, start at the build command.
 
 ```sh
-git clone https://github.com/Jai-Prashanna-Rao/retail-orders-kafka-airflow.git
-cd retail-orders-kafka-airflow
+git clone https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow.git
+cd PaperLane-kafka-airflow
 docker compose build job
 docker compose --profile shop --profile ui up -d
 ```

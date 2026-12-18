@@ -1,4 +1,44 @@
 const $ = (id) => document.getElementById(id);
+// Firebase serves a catalogue even when the presenter is offline. The live
+// invitation stays in this tab and is never included in a Firebase request.
+const hosted = document.documentElement.dataset.hosted === "true";
+function readInvite() {
+  if (!hosted) return null;
+  if (location.hash.startsWith("#demo=")) {
+    sessionStorage.setItem("paperlaneInvite", location.hash.slice(6));
+    history.replaceState(null, "", location.pathname);
+  }
+  const match = /^([a-z0-9-]{1,100})\.([a-f0-9]{64})$/.exec(
+    sessionStorage.getItem("paperlaneInvite") || "",
+  );
+  if (match) return { url: "https://" + match[1] + ".trycloudflare.com", key: match[2] };
+  return null;
+}
+const invite = readInvite();
+window.addEventListener("hashchange", () => {
+  if (hosted && location.hash.startsWith("#demo=")) location.reload();
+});
+const preview = hosted && !invite;
+let connected = !hosted, refreshing = false;
+function api(path, options = {}) {
+  if (!hosted) return fetch(path, options);
+  if (!invite) throw Error("Open the live demo invitation.");
+  return fetch(invite.url + path, {
+    ...options,
+    headers: { ...options.headers, Authorization: "Bearer " + invite.key },
+    credentials: "omit", redirect: "error", signal: AbortSignal.timeout(25000),
+  });
+}
+function updateCheckout() {
+  $("submit").disabled = !connected || busy || !Object.keys(catalog).length;
+  if (!hosted) return;
+  $("submit").textContent = preview ? "Preview only" :
+    !connected ? "Waiting for host" : busy ? "Sending…" : "Place demo order ↗";
+  document.querySelector(".note").textContent = preview
+    ? "Open the host’s invitation to place a demo order."
+    : "Use a fictional alias · No payment required";
+  $("customer").disabled = preview;
+}
 const money = (paise) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
     paise / 100,
@@ -19,7 +59,7 @@ function total() {
     );
 }
 async function loadCatalog() {
-  const response = await fetch("/api/catalog");
+  const response = await fetch(hosted ? "/catalog.json" : "/api/catalog");
   if (!response.ok) throw Error();
   const data = await response.json();
   catalog = data.items;
@@ -62,11 +102,18 @@ async function loadCatalog() {
     $("quantity").value = pending.quantity;
   }
   total();
-  $("submit").disabled = false;
+  updateCheckout();
 }
 async function refresh() {
+  if (preview) {
+    $("status").textContent = "Catalogue preview";
+    $("empty").textContent = "Live orders are visible during invited demo sessions.";
+    return;
+  }
+  if (refreshing) return;
+  refreshing = true;
   try {
-    const response = await fetch("/api/orders", { cache: "no-store" });
+    const response = await api("/api/orders", { cache: "no-store" });
     if (!response.ok) throw Error();
     const orders = await response.json();
     const rows = orders.map((o) => {
@@ -87,16 +134,27 @@ async function refresh() {
       return tr;
     });
     $("rows").replaceChildren(...rows);
+    connected = true;
+    $("empty").textContent = "Waiting for the first stationery order.";
     $("empty").hidden = !!orders.length;
     $("status").textContent = "Updated " + new Date().toLocaleTimeString();
   } catch {
-    $("status").textContent = "Register unavailable · retrying";
+    if (hosted) {
+      connected = false;
+      $("rows").replaceChildren();
+      $("empty").hidden = false;
+      $("empty").textContent = "If the session has ended, ask the host for a new invitation.";
+    }
+    $("status").textContent = hosted ? "Host offline · retrying" : "Register unavailable · retrying";
+  } finally {
+    refreshing = false;
+    updateCheckout();
   }
 }
 $("checkout").addEventListener("input", total);
 $("checkout").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (busy) return;
+  if (busy || !connected) return;
   busy = true;
   $("submit").disabled = true;
   try {
@@ -117,7 +175,7 @@ $("checkout").addEventListener("submit", async (event) => {
     };
     sessionStorage.setItem("paperlaneCheckout", JSON.stringify(payload));
     $("receipt").textContent = "Sending to Kafka…";
-    const response = await fetch("/order", {
+    const response = await api("/order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -145,11 +203,11 @@ $("checkout").addEventListener("submit", async (event) => {
     $("receipt").textContent = error.message + " You can retry this order.";
   } finally {
     busy = false;
-    $("submit").disabled = false;
+    updateCheckout();
   }
 });
 loadCatalog().catch(() => {
   $("receipt").textContent = "Catalogue unavailable. Reload to try again.";
 });
 refresh();
-setInterval(refresh, 3000);
+if (!preview) setInterval(refresh, 3000);

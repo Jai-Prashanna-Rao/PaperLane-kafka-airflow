@@ -312,6 +312,13 @@ button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
+html[data-hosted] button:disabled {
+  cursor: not-allowed;
+}
+html[data-hosted] .note {
+  font-size: 12px;
+  line-height: 1.5;
+}
 .note {
   letter-spacing: 0;
   text-align: center;

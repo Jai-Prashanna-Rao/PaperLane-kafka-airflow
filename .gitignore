@@ -16,3 +16,6 @@ logs/
 secrets/
 credentials*.json
 service-account*.json
+.firebase/
+firebase-debug*.log
+.firebaserc
