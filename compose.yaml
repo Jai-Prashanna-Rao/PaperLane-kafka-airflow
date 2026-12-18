@@ -62,6 +62,22 @@ services:
     entrypoint: ["python", "-u", "-m", "retail.register"]
     restart: on-failure
 
+  firebase-import:
+    <<: *lab
+    profiles: [firebase]
+    image: paperlane-firebase:local
+    entrypoint: ["python", "-u", "-m", "retail.firebase_import"]
+    environment:
+      PAPERLANE_PROJECT: ${PAPERLANE_PROJECT:-paperlane-orders-jpr}
+      KAFKA_BOOTSTRAP: kafka:9092
+      RETAIL_DIR: /opt/airflow/retail
+    restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "2"
+
   airflow:
     <<: *lab
     profiles: [ui]

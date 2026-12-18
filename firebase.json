@@ -1,4 +1,9 @@
 {
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-south1",
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": "output/firebase-site",
     "ignore": ["**/.*", "**/node_modules/**"],
@@ -9,7 +14,7 @@
           {"key": "Cache-Control", "value": "no-store"},
           {"key": "Referrer-Policy", "value": "no-referrer"},
           {"key": "X-Content-Type-Options", "value": "nosniff"},
-          {"key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://*.trycloudflare.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"}
+          {"key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.trycloudflare.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"}
         ]
       }
     ]

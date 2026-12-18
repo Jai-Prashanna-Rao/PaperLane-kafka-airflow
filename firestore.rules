@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public, synthetic demonstration data only. No customer input or price fields.
+    match /guestOrders/{id} {
+      allow get: if true;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if id.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+        && request.resource.data.keys().hasOnly(['sku', 'quantity', 'city', 'placedAt'])
+        && request.resource.data.sku in ['field', 'studio', 'week']
+        && request.resource.data.city in ['Chennai', 'Bengaluru', 'Pune', 'Hyderabad']
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 10
+        && request.resource.data.placedAt == request.time;
+    }
+  }
+}

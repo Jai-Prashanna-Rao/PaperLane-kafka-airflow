@@ -1,8 +1,8 @@
 # Paperlane Stationery — Live Order Processing with Kafka and Airflow
 
-[Browse the catalogue on Firebase](https://paperlane-orders-jpr.web.app/) · [Host a live demo](docs/HOSTING.md)
+[Place a guest order on Firebase](https://paperlane-orders-jpr.web.app/) · [Connect Firestore to Kafka](docs/HOSTING.md)
 
-The public preview shows products and prices. A private session invitation enables checkout and the live register while the presenter runs Docker and Cloudflare Tunnel.
+The hosted shop saves fictional orders in Firestore and shows the 25 most recent purchases, even when the presenter’s laptop is off. Start **Start-Analytics.cmd** on the configured Windows machine to forward saved orders to Kafka and run Airflow locally. The public shop needs no trainer link.
 
 [![Pipeline tests](https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow/actions/workflows/test.yml/badge.svg)](https://github.com/Jai-Prashanna-Rao/PaperLane-kafka-airflow/actions/workflows/test.yml)
 
@@ -12,7 +12,10 @@ Place a notebook order in a browser, watch it arrive in the live order register,
 
 ```mermaid
 flowchart LR
-    W[Paperlane storefront] --> API[FastAPI checkout]
+    H[Firebase Hosting] --> DBO[Firestore guest orders]
+    DBO --> I[Local importer every 30 seconds]
+    I --> K
+    W[Local storefront] --> API[FastAPI checkout]
     API -->|order ID as key| K[Kafka orders.v1]
     P[CLI sample producer] --> K
     K --> L[Continuous Python consumer]

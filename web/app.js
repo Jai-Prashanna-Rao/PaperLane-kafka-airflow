@@ -1,12 +1,14 @@
 const $ = (id) => document.getElementById(id);
-// Firebase serves a catalogue even when the presenter is offline. The live
-// invitation stays in this tab and is never included in a Firebase request.
+// Guest orders go directly to Firestore. Optional trainer links use a
+// separate session, so visiting the public URL always opens guest checkout.
 const hosted = document.documentElement.dataset.hosted === "true";
 function readInvite() {
   if (!hosted) return null;
   if (location.hash.startsWith("#demo=")) {
     sessionStorage.setItem("paperlaneInvite", location.hash.slice(6));
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", location.pathname + "?trainer");
+  } else if (!new URLSearchParams(location.search).has("trainer")) {
+    return null;
   }
   const match = /^([a-z0-9-]{1,100})\.([a-f0-9]{64})$/.exec(
     sessionStorage.getItem("paperlaneInvite") || "",
@@ -18,7 +20,15 @@ const invite = readInvite();
 window.addEventListener("hashchange", () => {
   if (hosted && location.hash.startsWith("#demo=")) location.reload();
 });
-const preview = hosted && !invite;
+const guest = hosted && !invite ? guestStore(document.documentElement.dataset.project) : null;
+const pendingKey = guest ? "guestCheckout" : "paperlaneCheckout";
+if (guest) {
+  $("customer").value = "Guest";
+  $("customer").readOnly = true;
+  document.querySelector('label[for="customer"]').textContent = "Public demo";
+  document.querySelector("#register .eyebrow").textContent = "Firebase · Recent orders";
+  document.querySelector("th:last-child").textContent = "Status";
+}
 let connected = !hosted, refreshing = false;
 function api(path, options = {}) {
   if (!hosted) return fetch(path, options);
@@ -32,12 +42,10 @@ function api(path, options = {}) {
 function updateCheckout() {
   $("submit").disabled = !connected || busy || !Object.keys(catalog).length;
   if (!hosted) return;
-  $("submit").textContent = preview ? "Preview only" :
-    !connected ? "Waiting for host" : busy ? "Sending…" : "Place demo order ↗";
-  document.querySelector(".note").textContent = preview
-    ? "Open the host’s invitation to place a demo order."
+  $("submit").textContent = !connected ? "Connecting…" : busy ? "Sending…" : "Place demo order ↗";
+  document.querySelector(".note").textContent = guest
+    ? "Orders appear publicly as Guest · No payment"
     : "Use a fictional alias · No payment required";
-  $("customer").disabled = preview;
 }
 const money = (paise) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
@@ -92,12 +100,12 @@ async function loadCatalog() {
   }
   for (const city of data.cities) $("city").add(new Option(city, city));
   const pending = JSON.parse(
-    sessionStorage.getItem("paperlaneCheckout") || "null",
+    sessionStorage.getItem(pendingKey) || "null",
   );
   if (pending && catalog[pending.sku]) {
     for (const radio of document.querySelectorAll("input[name=sku]"))
       radio.checked = radio.value === pending.sku;
-    $("customer").value = pending.customer;
+    if (!guest) $("customer").value = pending.customer;
     $("city").value = pending.city;
     $("quantity").value = pending.quantity;
   }
@@ -105,17 +113,17 @@ async function loadCatalog() {
   updateCheckout();
 }
 async function refresh() {
-  if (preview) {
-    $("status").textContent = "Catalogue preview";
-    $("empty").textContent = "Live orders are visible during invited demo sessions.";
-    return;
-  }
   if (refreshing) return;
   refreshing = true;
   try {
-    const response = await api("/api/orders", { cache: "no-store" });
-    if (!response.ok) throw Error();
-    const orders = await response.json();
+    let orders;
+    if (guest) {
+      orders = await guest.list(catalog);
+    } else {
+      const response = await api("/api/orders", { cache: "no-store" });
+      if (!response.ok) throw Error();
+      orders = await response.json();
+    }
     const rows = orders.map((o) => {
       const tr = element("tr"),
         ref = element("td", o.order_id.slice(0, 8));
@@ -128,7 +136,7 @@ async function refresh() {
           o.product + " × " + o.quantity,
           o.city,
           money(o.amount_paise),
-          o.partition_id + " / " + o.kafka_offset,
+          guest ? "Saved" : o.partition_id + " / " + o.kafka_offset,
         ].map((v) => element("td", v)),
       );
       return tr;
@@ -143,9 +151,10 @@ async function refresh() {
       connected = false;
       $("rows").replaceChildren();
       $("empty").hidden = false;
-      $("empty").textContent = "If the session has ended, ask the host for a new invitation.";
+      $("empty").textContent = guest ? "Reconnecting to Firebase. Please wait."
+        : "If the session has ended, ask the host for a new invitation.";
     }
-    $("status").textContent = hosted ? "Host offline · retrying" : "Register unavailable · retrying";
+    $("status").textContent = hosted && !guest ? "Host offline · retrying" : "Register unavailable · retrying";
   } finally {
     refreshing = false;
     updateCheckout();
@@ -165,7 +174,7 @@ $("checkout").addEventListener("submit", async (event) => {
       quantity: Number($("quantity").value),
     };
     const prior = JSON.parse(
-      sessionStorage.getItem("paperlaneCheckout") || "null",
+      sessionStorage.getItem(pendingKey) || "null",
     );
     const retry =
       prior && Object.keys(details).every((k) => prior[k] === details[k]);
@@ -173,7 +182,16 @@ $("checkout").addEventListener("submit", async (event) => {
       ...details,
       checkout_id: retry ? prior.checkout_id : crypto.randomUUID(),
     };
-    sessionStorage.setItem("paperlaneCheckout", JSON.stringify(payload));
+    sessionStorage.setItem(pendingKey, JSON.stringify(payload));
+    if (guest) {
+      $("receipt").textContent = "Saving your demo order…";
+      const id = await guest.save(payload);
+      sessionStorage.removeItem(pendingKey);
+      $("receipt").textContent = "Order " + id.slice(0, 8) + " saved · " +
+        money(catalog[details.sku].paise * details.quantity) + " · " + details.city;
+      await refresh();
+      return;
+    }
     $("receipt").textContent = "Sending to Kafka…";
     const response = await api("/order", {
       method: "POST",
@@ -187,7 +205,7 @@ $("checkout").addEventListener("submit", async (event) => {
           ? result.detail
           : "Please check your order details.",
       );
-    sessionStorage.removeItem("paperlaneCheckout");
+    sessionStorage.removeItem(pendingKey);
     $("receipt").textContent =
       "Order " +
       result.order_id.slice(0, 8) +
@@ -206,8 +224,10 @@ $("checkout").addEventListener("submit", async (event) => {
     updateCheckout();
   }
 });
-loadCatalog().catch(() => {
+loadCatalog().then(() => {
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, guest ? 15000 : 3000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+}).catch(() => {
   $("receipt").textContent = "Catalogue unavailable. Reload to try again.";
 });
-refresh();
-if (!preview) setInterval(refresh, 3000);
